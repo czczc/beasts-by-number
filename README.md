@@ -19,3 +19,7 @@ The family tree, kept animals and names are stored in each visitor's own browser
 The two typefaces come from Google Fonts; without a connection, system fonts are used.
 
 Idea after [Anime Pilot](https://github.com/andrewtdiz/anime-pilot) by andrewtdiz.
+
+## License
+
+[MIT](LICENSE)
