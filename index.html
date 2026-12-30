@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beasts by number</title>
+<meta name="claude:search" content="An interactive 3D creature maker. Each animal (fox, kirin, wolf, dragon, stag, cat, hare) is grown live from 65 numbers, with twelve dog breeds and twelve cat breeds as presets. Drag sliders to reshape it, pet it, cross two and raise a cub, bring a friend, keep a family tree and walk with the whole family, change season and time of day, and take photos. Cel-shaded anime look in a painted meadow. In English and Chinese (数字异兽). Also known as a procedural creature generator or character creator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+SC:wght@500;700;900&display=swap">
+<style>
+/* a children's animal plate: white paper, ink, one fox-red */
+:root{color-scheme:light;--paper:#fffefb;--ink:#1d1a26;--soft:#66616f;--line:#dcd8d2;--red:#d8431a;--sky:#79c3ee;--side:300px;--dock:212px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:500 16px/1.45 'Zen Kaku Gothic New','Hiragino Sans',system-ui,sans-serif;overflow:hidden;color-scheme:light}
+html[lang=zh-CN] body{font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif}
+html[lang=zh-CN] h1{font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;font-weight:900}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-4px}
+#view:active{cursor:grabbing}
+header{position:fixed;left:22px;top:16px;pointer-events:none;color:var(--ink);transition:color .6s}
+.night header{color:#eef6ff}
+h1{margin:0;font:400 clamp(24px,3.6vw,40px)/1.05 'Dela Gothic One','Zen Kaku Gothic New',sans-serif}
+#pals{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 0;max-width:calc(100vw - var(--side) - 150px)}#pals:empty{display:none}#pals button{pointer-events:auto;height:34px;padding:0 12px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:17px;font-weight:700;font-size:14px}#pals button:hover{background:var(--ink);color:var(--paper)}#pals b{color:var(--red);font-size:17px;margin-left:3px}
+#tip{margin:7px 0 0;font-size:15px;font-weight:700;display:inline-block;background:var(--paper);color:var(--ink);padding:3px 11px;border-radius:14px}#tip[hidden]{display:none}
+#view.on{cursor:pointer}#love{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#love svg{position:absolute;width:26px;height:24px;margin:-12px 0 0 -13px;fill:var(--red);stroke:var(--paper);stroke-width:2;animation:rise 1.5s ease-out forwards}
+@keyframes rise{0%{transform:translate(0,0) scale(.3);opacity:0}18%{transform:translate(0,-12px) scale(1.1);opacity:1}100%{transform:translate(var(--dx),-92px) scale(.8);opacity:0}}
+#facts{max-width:calc(100vw - var(--side) - 150px);line-height:1.3;margin:6px 0 0;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+<canvas id="view" tabindex="0" aria-label="The beast in its meadow. Drag to turn, scroll or pinch to come closer."></canvas>
+<header><h1 id="title">Beasts by number</h1><p id="facts">Growing the first one…</p><div id="pals"></div><p id="tip" hidden></p></header>
+<div id="love" aria-hidden="true"></div>
+<p id="say" class="say" role="status"></p>
+
+<style>
+#side{position:fixed;right:0;top:0;bottom:0;width:var(--side);background:var(--paper);display:flex;flex-direction:column;border-left:2px solid var(--ink)}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:2px solid var(--ink);flex:none}
+#tabs button{height:44px;font-weight:700;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+#tabs button:nth-child(3n){border-right:0}#tabs button:nth-child(n+4){border-bottom:0}
+#tabs [aria-selected=true]{background:var(--ink);color:var(--paper)}
+#modes{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px 14px 6px;border-bottom:1px solid var(--line)}#modes button{height:36px;border-radius:18px;font-weight:700;font-size:15px}#modes button:hover{background:#efece6}#modes [aria-pressed=true]{background:var(--red);color:#fff}#modes [aria-pressed=true]:hover{background:#b83410}
+#genes{flex:1;overflow-y:auto;padding:8px 18px 14px;overscroll-behavior:contain}
+.gene{display:grid;grid-template-columns:1fr auto;align-items:end;padding-top:8px}
+.gene label{font-size:15px}.gene output{font-weight:700;font-variant-numeric:tabular-nums}
+.gene input{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:none;cursor:ew-resize}
+.gene input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--track,linear-gradient(to right,var(--ink) var(--p),var(--line) var(--p)))}
+.gene input::-moz-range-track{height:6px;border-radius:3px;background:var(--track,linear-gradient(to right,var(--ink) var(--p),var(--line) var(--p)))}
+.gene input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--paper);border:5px solid var(--red)}
+.gene input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--paper);border:5px solid var(--red)}
+#code{flex:none;border-top:2px solid var(--ink);padding:12px 18px 14px}
+#code label{display:block;font-weight:700;font-size:15px}
+#code textarea{display:block;width:100%;height:50px;margin:6px 0 8px;padding:8px;resize:none;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);font:500 16px/1.25 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;letter-spacing:-.02em}
+.pair{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pair .plain{font-size:14px;line-height:1.1}
+.plain{height:44px;border:2px solid var(--ink);border-radius:6px;font-weight:700;background:var(--paper)}
+.plain:hover{background:var(--ink);color:var(--paper)}.plain:disabled{opacity:.35;pointer-events:none}
+</style>
+<aside id="side" aria-label="The numbers">
+  <div id="tabs" role="tablist"></div>
+  <div id="modes" role="group" aria-label="What to show"></div>
+  <div id="genes" role="tabpanel" aria-label="Numbers"></div>
+  <div id="code">
+    <label for="codebox" id="codelabel">The whole animal in 130 characters</label>
+    <textarea id="codebox" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="pair"><button class="plain" id="copy">Copy</button><button class="plain" id="keep">Keep</button><button class="plain" id="undo" disabled>Undo</button><button class="plain" id="redo" disabled>Redo</button></div>
+  </div>
+</aside>
+
+<style>
+#dock{--dockh:var(--dock);position:fixed;left:0;right:var(--side);bottom:0;height:var(--dock);display:flex;flex-direction:column;pointer-events:none}
+#dock>*{pointer-events:auto}
+#play{display:flex;gap:8px;padding:0 16px 8px;align-items:center;overflow-x:auto;scrollbar-width:none;flex:none}
+.set{display:flex;background:var(--paper);border:2px solid var(--ink);border-radius:8px;overflow:hidden;flex:none}
+.set button{height:42px;padding:0 12px;font-weight:700;font-size:15px}.set button+button{border-left:1px solid var(--line)}
+.set [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#row{flex:1;display:flex;background:var(--paper);border-top:2px solid var(--ink);align-items:stretch;min-height:0}
+#acts{flex:none;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 14px 0 16px;width:158px}
+#cross{height:52px;background:var(--red);color:#fff;font-weight:700;font-size:17px;border-radius:8px}#cross:hover{background:#b83410}
+#wild{height:36px;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#strip{flex:1;display:flex;gap:2px;overflow-x:auto;scroll-snap-type:x proximity;padding:0 10px 0 0}
+.card{flex:none;width:auto;min-width:104px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 6px 8px;position:relative}
+.card canvas,.card i{display:block;width:100px;height:88px;object-fit:contain;transition:transform .18s}
+.card:hover canvas{transform:translateY(-4px) scale(1.06)}
+.card span{font-size:14px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.card[aria-current=true] span{background:var(--ink);color:var(--paper);padding:0 7px;border-radius:9px}
+.pick #row{background:#ffe9df}.pick .card span{color:var(--red)}.pick .card[aria-current=true] span{color:var(--paper)}
+#shelf{flex:1;display:flex;flex-direction:column}#top{flex:none;display:flex;align-items:center;gap:14px;height:44px;padding:6px 10px 0 0}
+#packs{flex:0 1 auto;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#packs button{flex:none}
+#packs button{height:36px;padding:0 12px;border-radius:18px;font-size:15px;font-weight:700;border:2px solid transparent}
+#packs button:hover{border-color:var(--ink)}#packs [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#lang{position:fixed;top:14px;right:calc(var(--side) + 14px);height:44px;padding:0 14px;background:var(--paper);border:2px solid var(--ink);border-radius:8px;font-weight:700}
+#lang:hover{background:var(--ink);color:var(--paper)}
+#hint{margin:0;font-size:15px;font-weight:700;line-height:1.25}
+#hint:empty{display:none}
+#menu{display:none}
+@media(max-width:900px){:root{--side:262px}#acts{width:132px;padding:0 10px}#cross{font-size:16px}}
+@media(max-width:900px){.pick #play{visibility:hidden}.pick #hint{position:absolute;left:16px;top:0;width:auto;max-width:calc(100% - 32px);min-height:44px;display:flex;align-items:center;padding:4px 14px;background:var(--red);color:#fff;border-radius:8px}}
+@media(max-width:660px){
+ :root{--side:0px;--dock:204px}
+ header{left:16px;top:12px}
+ #pals{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 0;max-width:calc(100vw - var(--side) - 150px)}#pals:empty{display:none}#pals button{pointer-events:auto;height:34px;padding:0 12px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:17px;font-weight:700;font-size:14px}#pals button:hover{background:var(--ink);color:var(--paper)}#pals b{color:var(--red);font-size:17px;margin-left:3px}
+#tip{margin:7px 0 0;font-size:15px;font-weight:700;display:inline-block;background:var(--paper);color:var(--ink);padding:3px 11px;border-radius:14px}#tip[hidden]{display:none}
+#view.on{cursor:pointer}#love{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#love svg{position:absolute;width:26px;height:24px;margin:-12px 0 0 -13px;fill:var(--red);stroke:var(--paper);stroke-width:2;animation:rise 1.5s ease-out forwards}
+@keyframes rise{0%{transform:translate(0,0) scale(.3);opacity:0}18%{transform:translate(0,-12px) scale(1.1);opacity:1}100%{transform:translate(var(--dx),-92px) scale(.8);opacity:0}}
+#facts{max-width:calc(100vw - 150px);line-height:1.25}#cross{font-size:15px;line-height:1.1}
+ #side{width:auto;left:0;top:auto;height:46%;border-left:0;border-top:2px solid var(--ink);transform:translateY(101%);visibility:hidden;transition:transform .25s,visibility .25s;z-index:3}
+ .open #side{transform:none;visibility:visible}
+ #tabs{grid-template-columns:repeat(6,auto)}#tabs button{font-size:14px;border-bottom:0}#tabs button:nth-child(3){border-right:1px solid var(--line)}
+ #code{padding:8px 16px 10px}#code textarea,#code label{display:none}
+ #menu{display:block;position:fixed;right:12px;top:12px;height:44px;padding:0 14px;background:var(--paper);border:2px solid var(--ink);border-radius:8px;font-weight:700;z-index:4}
+ #acts{width:112px;padding:0 6px 0 10px}.card{min-width:92px;padding:0 3px 8px}#lang{top:64px;right:12px}#packs{gap:0}#packs button{padding:0 9px;font-size:14px}#hint{font-size:14px}.card canvas,.card i{width:88px;height:78px}
+ .open #dock{visibility:hidden}.open #view{height:54%}
+}
+</style>
+<button id="lang" lang="zh-CN">中文</button>
+<button id="menu" aria-expanded="false" aria-controls="side">Numbers</button>
+<div id="dock">
+  <div id="play">
+    <div class="set" id="paces" role="group" aria-label="Pace"></div>
+    <div class="set" id="hours" role="group" aria-label="Time of day"></div>
+    <div class="set" id="seasons" role="group" aria-label="Season"></div>
+    <div class="set" id="extras"><button id="photo">Photo</button><button id="sound" aria-pressed="true">Sound</button></div>
+  </div>
+  <div id="row">
+    <div id="acts"><button id="cross">Cross with…</button><button id="friend">Add a friend</button><button id="wild">Surprise me</button></div>
+    <div id="shelf">
+      <div id="top"><div id="packs" role="group"></div><p id="hint"></p><button id="family">Family</button></div>
+      <div id="strip"></div>
+    </div>
+  </div>
+  <div id="snap">
+    <div class="set" id="shapes" role="group" aria-label="Shape of the picture"></div>
+    <div class="set"><button id="caption" aria-pressed="true">Name on photo</button></div>
+    <button id="shoot">Take photo</button>
+    <button class="plain" id="leave">Done</button>
+  </div>
+</div>
+<style>
+#friend{height:40px;border:2px solid var(--ink);border-radius:8px;font-weight:700;font-size:15px;line-height:1.1;background:var(--paper)}#friend:hover{background:var(--ink);color:var(--paper)}
+#acts #cross{height:46px}#acts #wild{height:30px}#acts{gap:7px}
+#family{margin-left:auto;height:36px;padding:0 14px;border:2px solid var(--ink);border-radius:18px;font-weight:700;font-size:15px;flex:none}#family:hover{background:var(--ink);color:var(--paper)}
+#snap{display:none;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 16px 14px;background:var(--ink)}
+#snap .plain{padding:0 18px}#shoot{height:46px;padding:0 22px;background:var(--red);color:#fff;font-weight:700;font-size:17px;border-radius:8px}#shoot:hover{background:#b83410}
+.photo{background:var(--ink);--side:0px;--dock:auto}.photo #view{inset:auto;border-radius:4px}
+.photo .set [aria-pressed=true]{background:var(--red);color:#fff}.photo .set{border-color:var(--paper)}
+.photo header,.photo #side,.photo #row,.photo #menu,.photo #lang,.photo #extras{display:none}.photo #snap{display:flex}.photo #dock{height:auto}.photo #play{justify-content:safe center;background:var(--ink);padding-top:10px}
+.sheet{position:fixed;inset:0;z-index:6;background:var(--paper);display:flex;flex-direction:column}.sheet[hidden]{display:none}
+#tree{right:var(--side);bottom:0}#tree header{position:static;pointer-events:auto;display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:2px solid var(--ink);color:var(--ink)}
+#tree h2{flex:1;margin:0;font:400 clamp(22px,3vw,32px)/1.1 'Dela Gothic One','Zen Kaku Gothic New',sans-serif}html[lang=zh-CN] #tree h2{font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;font-weight:900}
+#tree header .plain{padding:0 16px}#kin{flex:1;overflow:auto;position:relative;padding:18px 16px}
+#lines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}#lines path{fill:none;stroke:var(--ink);stroke-width:2}
+.gen{position:relative;display:flex;justify-content:safe center;gap:10px;margin-bottom:34px;min-width:min-content}.gen .card{min-width:108px;background:var(--paper);border-radius:10px;padding:4px 8px 8px}.gen .card:hover{background:#ffe9df}
+.gen p{position:sticky;left:0;align-self:center;margin:0;width:106px;font-size:14px;font-weight:700;color:var(--soft);flex:none}
+#self{display:flex;align-items:center;gap:18px;background:#ffe9df;border-radius:14px;padding:10px 20px 10px 10px}#self .card{background:none;min-width:150px;padding:0}#self .card canvas,#self .card i{width:150px;height:140px}#self .card span{display:none}
+#self div{display:grid;gap:8px;width:210px}#self label{font-size:14px;font-weight:700}#self input{width:100%;height:44px;margin-top:4px;padding:0 12px;border:2px solid var(--ink);border-radius:6px;background:#fff;font-weight:700}
+#self .all{background:var(--red);border-color:var(--red);color:#fff}#self .all:hover{background:#b83410}
+#none{text-align:center;max-width:46ch;margin:0 auto 20px;color:var(--soft)}
+#all{flex:none;border-top:2px solid var(--ink);padding:10px 0 4px}#all h3{margin:0;padding:0 20px;font-size:15px}#crowd{display:flex;gap:2px;overflow-x:auto;padding:0 12px}#all[hidden]{display:none}
+#shot{background:rgba(29,26,38,.94);align-items:center;justify-content:center;gap:14px;padding:20px;color:var(--paper)}#shot img{max-width:100%;max-height:calc(100% - 110px);border:8px solid var(--paper);border-radius:3px}
+#shot p{margin:0;text-align:center}#shot div{display:flex;gap:10px}#shot .plain{padding:0 18px;color:var(--ink)}#shot .plain:hover{color:var(--paper)}#store{height:44px;padding:0 22px;background:var(--red);color:#fff;font-weight:700;border-radius:6px}#store[hidden]{display:none}
+@media(max-width:900px){#friend{font-size:14px}}
+@media(max-width:660px){#acts #cross{height:44px;font-size:14px}#friend{font-size:13px}#top{gap:6px;padding-right:8px}#acts #wild{font-size:14px}#family{padding:0 10px;font-size:14px}#tree{right:0}#self{flex-direction:column;padding:10px 16px 14px}#modes{padding:6px 14px 4px}#snap .set button,#snap .plain{font-size:14px}.gen p{display:none}#tip{max-width:calc(100vw - 150px)}}
+</style>
+<section id="tree" class="sheet" role="dialog" aria-modal="false" aria-labelledby="treeof" hidden>
+  <header><h2 id="treeof"></h2><button class="plain" id="shut">Close</button></header>
+  <div id="kin"></div>
+  <div id="all"><h3 id="allof"></h3><div id="crowd"></div></div>
+</section>
+<section id="shot" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shoot" hidden>
+  <img id="print" alt="">
+  <p id="how"></p>
+  <div><button id="store" hidden>Save picture</button><button class="plain" id="back">Close</button></div>
+</section>
+<script src="core.js"></script>
+<script src="beasts.js"></script>
+<script src="lang.js"></script>
+<script src="life.js"></script>
+<script src="move.js"></script>
+<script src="draw.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
